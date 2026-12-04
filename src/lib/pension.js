@@ -26,6 +26,7 @@ export const DEFAULTS = {
   returnPct: 3,      // הנחה: תשואה ריאלית שנתית אחרי דמי ניהול
   coef: 210,         // הנחה: מקדם המרה בגיל הפרישה החוקי
   age: LEGAL_AGE,
+  oldAge: 2757,      // הנחה: קצבת אזרח ותיק 2026 ליחידה (1,838) עם תוספת ותק מלאה של 50%
 };
 
 const monthsTo = (age) => Math.max(0, Math.round((age - AGE_NOW) * 12));
@@ -54,6 +55,31 @@ export function kerenAt(age, returnPct) {
   const now = KEREN * m0; // הנחה: אותה הפקדה מתחילת ההעסקה, בלי תשואה עד היום
   const m = monthsTo(age);
   return now * Math.pow(1 + r, m) + (r ? KEREN * (Math.pow(1 + r, m) - 1) / r : KEREN * m);
+}
+
+// מס וניכויים על הקצבה, לפי כללי 2026.
+export const TAX = {
+  exempt: 5422,        // עובדה: פטור על קצבה מזכה, 57.5% מתקרה של 9,430, מגיל הפרישה החוקי
+  credit: 2.25 * 242,  // עובדה: 2.25 נקודות זיכוי לתושבת, 242 ש"ח לנקודה
+  healthOldAge: 237,   // עובדה: דמי בריאות שמנוכים מקצבת אזרח ותיק ליחידה
+  earlySocial: 0.043,  // הנחה: ביטוח לאומי ובריאות על פנסיה מוקדמת, שיעור מופחת משוער
+  defer: 0.05,         // הנחה: תוספת דחייה לקצבת הזקנה, 5% לכל שנת עבודה אחרי גיל הפרישה
+};
+const bracketTax = (x) => Math.min(x, 7010) * 0.10 + Math.max(0, Math.min(x, 10060) - 7010) * 0.14 + Math.max(0, x - 10060) * 0.20;
+
+// נטו מול נטו: קצבת הפנסיה אחרי מס וניכויים, וקצבת הזקנה שמצטרפת מגיל הפרישה החוקי.
+export function netAt(s, age) {
+  const p = project(s, age);
+  const legal = age >= LEGAL_AGE;
+  const taxable = p.pension - (legal ? Math.min(p.pension, TAX.exempt) : 0);
+  const tax = Math.max(0, bracketTax(taxable) - TAX.credit);
+  const social = legal ? 0 : p.pension * TAX.earlySocial;
+  const pensionNet = p.pension - tax - social;
+  // אחרי 64.75 הפטור חל גם על מי שפרשה מוקדם, והניכוי הסוציאלי מהפנסיה נפסק.
+  const taxLater = Math.max(0, bracketTax(p.pension - Math.min(p.pension, TAX.exempt)) - TAX.credit);
+  const pensionNetLater = p.pension - taxLater;
+  const oldAge = s.oldAge * (1 + TAX.defer * Math.max(0, age - LEGAL_AGE)) - TAX.healthOldAge;
+  return { ...p, tax, social, pensionNet, pensionNetLater, oldAge, total: pensionNetLater + oldAge };
 }
 
 export const dateAt = (age) => {

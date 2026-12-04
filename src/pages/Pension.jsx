@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { PAYSLIPS } from "../data/payslips.js";
 import { fmt } from "../lib/format.js";
-import { AGE_NOW, DEFAULTS, DEPOSIT, DEPOSIT_TOTAL, HORIZON, KEREN, LEGAL_AGE, MONTHS_SO_FAR, dateAt, deferred, kerenAt, project } from "../lib/pension.js";
+import { AGE_NOW, DEFAULTS, DEPOSIT, DEPOSIT_TOTAL, HORIZON, KEREN, LEGAL_AGE, MONTHS_SO_FAR, dateAt, deferred, kerenAt, netAt, project, TAX } from "../lib/pension.js";
 import { barPath } from "../components/SelectionChart.jsx";
 import Rich from "../components/Rich.jsx";
 import { KPI, PageTitle, SectionTitle, Tone } from "../components/ui.jsx";
@@ -30,16 +30,16 @@ function useStored() {
 
 export default function Pension() {
   const [s, set] = useStored();
-  const rows = AGES.map((a) => ({ age: a, ...project(s, a) }));
-  const sel = project(s, s.age);
+  const rows = AGES.map((a) => ({ age: a, ...netAt(s, a) }));
+  const sel = netAt(s, s.age);
   const legal = project(s, LEGAL_AGE);
-  const a67 = project(s, 67);
-  const a60 = project(s, 60);
+  const a67 = netAt(s, 67);
+  const a60 = netAt(s, 60);
   const net = last.net;
-  const perYear = (a67.pension - a60.pension) / 7;
+  const perYear = (a67.total - a60.total) / 7;
   // מחיר שנה מוקדמת: שכר נטו של שנה, ועוד הירידה בקצבה לכל השנים עד האופק.
-  const earlier = project(s, s.age - 1);
-  const yearCost = 12 * net + (sel.pension - earlier.pension) * 12 * (HORIZON - s.age);
+  const earlier = netAt(s, s.age - 1);
+  const yearCost = 12 * net + (sel.total - earlier.total) * 12 * (HORIZON - s.age);
   // דחיית משיכה בשנה: מפסידים 12 קצבאות, מרוויחים תוספת חודשית. נקודת האיזון בחודשים.
   const later = deferred(s, s.age, 1);
   const deferGain = later.pension - sel.pension;
@@ -49,10 +49,10 @@ export default function Pension() {
 
   return (
     <div className="page">
-      <PageTitle crumbs={["פנסיה"]} title="מתי לפרוש?" subtitle="גיל, זמן וקצבה, **מחושבים מהתלוש**. שנו את ההנחות וראו מה זז." />
+      <PageTitle crumbs={["פנסיה"]} title="מתי לפרוש?" subtitle="גיל, זמן וקצבה, **נטו מול נטו**: אחרי מס, ועם קצבת הזקנה. שנו את ההנחות וראו מה זז." />
 
       <div className="tone tone-insight rise" style={{ marginBottom: 20 }}>
-        <Rich as="p">{`==כל שנת עבודה נוספת בין 60 ל-67 מוסיפה כ-${fmt(perYear)} ש"ח לקצבה החודשית.== שנה מוקדמת מגיל ${ageLabel(s.age)} עולה כ-**${fmt(yearCost)}** ש"ח עד גיל ${HORIZON}: שנת שכר נטו ועוד קצבה נמוכה יותר לכל החיים.`}</Rich>
+        <Rich as="p">{`==בפרישה ב-${ageLabel(s.age)} ההכנסה נטו היא כ-${fmt(sel.total)} ש"ח בחודש, ${Math.round((sel.total / net) * 100)}% מהנטו של היום.== כל שנת עבודה נוספת בין 60 ל-67 מוסיפה כ-**${fmt(perYear)}** ש"ח נטו בחודש. שנה מוקדמת עולה כ-**${fmt(yearCost)}** ש"ח עד גיל ${HORIZON}.`}</Rich>
       </div>
 
       <SectionTitle>הסימולטור</SectionTitle>
@@ -74,17 +74,22 @@ export default function Pension() {
           <span>מקדם המרה בגיל 64.75 <b className="num">{s.coef}</b></span>
           <input type="range" min="180" max="240" step="5" value={s.coef} onChange={(e) => set({ coef: Number(e.target.value) })} aria-label="מקדם המרה" />
         </label>
+        <label className="ctl">
+          <span>קצבת זקנה מביטוח לאומי, ברוטו</span>
+          <input type="number" min="0" step="50" value={s.oldAge} onChange={(e) => set({ oldAge: Number(e.target.value) || 0 })} />
+          <span className="ctl-sub">1,838 ש"ח ליחידה ב-2026, ועוד 2% לכל שנת ביטוח מעבר ל-10, עד 50%.</span>
+        </label>
         <button className="press chip" onClick={() => set(DEFAULTS)}>איפוס להנחות</button>
       </div>
 
       <div className="grid-kpi" style={{ margin: "14px 0 6px" }}>
         <KPI label="צבירה בפרישה" value={fmt(sel.fv)} sub={`עוד ${sel.months} חודשי הפקדה`} color="var(--employer)" />
-        <KPI label="קצבה חודשית" value={fmt(sel.pension)} sub={`לפני מס, מקדם ${sel.coef.toFixed(0)}`} color="var(--bank)" />
-        <KPI label="מהנטו היום" value={`${Math.round((sel.pension / net) * 100)}%`} sub={`נטו ${fmt(net)} בנובמבר`} color="var(--sky)" />
+        <KPI label="קצבת פנסיה נטו" value={fmt(sel.pensionNetLater)} sub={`ברוטו ${fmt(sel.pension)}, מקדם ${sel.coef.toFixed(0)}`} color="var(--employer)" />
+        <KPI label="סה״כ נטו מ-64.75" value={fmt(sel.total)} sub={`${Math.round((sel.total / net) * 100)}% מהנטו היום (${fmt(net)})`} color="var(--bank)" />
         <KPI label="קרן השתלמות בגיל 60" value={fmt(keren60)} sub="פטורה ממס, הערכה" color="var(--ochre)" />
       </div>
 
-      <SectionTitle>קצבה חודשית לפי גיל פרישה</SectionTitle>
+      <SectionTitle>הכנסה חודשית נטו לפי גיל פרישה</SectionTitle>
       <PensionBars rows={rows} selected={s.age} net={net} onPick={(age) => set({ age })} />
 
       <SectionTitle>נקודות יציאה</SectionTitle>
@@ -93,17 +98,19 @@ export default function Pension() {
       <SectionTitle>טבלת כדאיות</SectionTitle>
       <div className="card" style={{ padding: 0, overflowX: "auto" }}>
         <table className="ptable">
-          <thead><tr><th>גיל</th><th>תאריך</th><th>צבירה</th><th>מקדם</th><th>קצבה</th><th>תוספת לשנה</th><th>מהנטו</th></tr></thead>
+          <thead><tr><th>גיל</th><th>תאריך</th><th>צבירה</th><th>קצבה ברוטו</th><th>מס</th><th>פנסיה נטו</th><th>זקנה נטו</th><th>סה"כ נטו</th><th>מהנטו היום</th></tr></thead>
           <tbody>
-            {rows.map((r, i) => (
+            {rows.map((r) => (
               <tr key={r.age} className={r.age === s.age ? "is-on" : ""} onClick={() => set({ age: r.age })}>
                 <td className="num">{ageLabel(r.age)}</td>
                 <td className="num">{dateAt(r.age)}</td>
                 <td className="num">{fmt(r.fv)}</td>
-                <td className="num">{r.coef.toFixed(0)}</td>
-                <td className="num" style={{ fontWeight: 700 }}>{fmt(r.pension)}</td>
-                <td className="num">{i ? `+${fmt((r.pension - rows[i - 1].pension) / (r.age - rows[i - 1].age))}` : ""}</td>
-                <td className="num">{Math.round((r.pension / net) * 100)}%</td>
+                <td className="num">{fmt(r.pension)}</td>
+                <td className="num">{fmt(r.pension - r.pensionNetLater)}</td>
+                <td className="num">{fmt(r.pensionNetLater)}</td>
+                <td className="num">{fmt(r.oldAge)}</td>
+                <td className="num" style={{ fontWeight: 700 }}>{fmt(r.total)}</td>
+                <td className="num">{Math.round((r.total / net) * 100)}%</td>
               </tr>
             ))}
           </tbody>
@@ -113,8 +120,8 @@ export default function Pension() {
       <SectionTitle>תובנות מהנתונים שלך</SectionTitle>
       <div className="grid-2">
         <Tone tone="problem" title="הפער עד ביטוח לאומי">{s.age < LEGAL_AGE
-          ? `פרישה ב-${ageLabel(s.age)} משאירה **${Math.round(gapMonths)}** חודשים בלי קצבת זקנה. ==קרן ההשתלמות (כ-${fmt(keren60)}) מכסה כ-${Math.round(keren60 / net)} חודשי נטו==, והיא הגשר הטבעי.`
-          : "פרישה בגיל החוקי או אחריו: **אין פער**. קצבת הזקנה מתחילה יחד עם קצבת הפנסיה."}</Tone>
+          ? `פרישה ב-${ageLabel(s.age)} משאירה **${Math.round(gapMonths)}** חודשים בלי קצבת זקנה ובלי הפטור ממס. בתקופה הזו הנטו הוא **${fmt(sel.pensionNet)}** ש"ח בלבד. ==קרן ההשתלמות (כ-${fmt(keren60)}) מכסה כ-${Math.round(keren60 / net)} חודשי נטו==, והיא הגשר הטבעי.`
+          : `פרישה בגיל החוקי או אחריו: **אין פער**. קצבת הזקנה מתחילה יחד עם הפנסיה${s.age > LEGAL_AGE ? `, עם תוספת דחייה של **${Math.round((s.age - LEGAL_AGE) * 5)}%**` : ""}.`}</Tone>
         <Tone tone="solution" title="דחיית משיכה">{breakEven
           ? `דחיית הקצבה בשנה מוסיפה **${fmt(deferGain)}** ש"ח בחודש. ==ההפסד של 12 קצבאות חוזר בגיל ${breakEven.toFixed(1)}.== מי שמצפה לחיות אחרי הגיל הזה, מרוויחה מהדחייה.`
           : "אין תוספת מדחייה בהנחות האלה."}</Tone>
@@ -128,8 +135,8 @@ export default function Pension() {
           ["1. מה נכנס לקופה כל חודש", `עובדה מהתלוש: **${fmt(DEPOSIT.worker)}** ממך (7%), **${fmt(DEPOSIT.employer)}** מהמעסיק (7.5%) ו-**${fmt(DEPOSIT.severance)}** פיצויים (8.33%). יחד **${fmt(DEPOSIT_TOTAL)}** ש"ח, במבטחים ובמנורה. ההפקדה מחושבת על השכר הפנסיוני, לא על כל הברוטו.`],
           ["2. מצבירה לקצבה: מקדם ההמרה", `==הקצבה = הצבירה חלקי המקדם.== מקדם **${legal.coef.toFixed(0)}** אומר שכל **${legal.coef.toFixed(0)}** ש"ח בקופה הם שקל אחד לחודש. המקדם תלוי בגיל, במין ובתוחלת החיים, ונקבע בתקנון הקרן. הערך כאן הוא **הנחה**.`],
           ["3. למה פרישה מוקדמת יקרה", "פחות שנות הפקדה, פחות שנות תשואה, ומקדם גבוה יותר כי הקצבה תשולם יותר שנים. שלושת הגורמים מצטברים."],
-          ["4. ביטוח לאומי, ערוץ נפרד", "קצבת הזקנה לא תלויה בקרן. היא מתחילה בגיל הפרישה החוקי, עם מבחן הכנסות עד גיל **70**. הסימולטור **לא כולל** אותה."],
-          ["5. מס על הקצבה", "הקצבה חייבת במס הכנסה. מגיל הפרישה החוקי חלק ממנה פטור (**פטור מקובע**), והאחוז נקבע בחוק. לפני פרישה כדאי לתכנן את ניצול הפטור מול משיכת פיצויים."],
+          ["4. ביטוח לאומי, ערוץ נפרד", `קצבת הזקנה לא תלויה בקרן. ב-2026 היא **1,838** ש"ח ליחידה, ועם תוספת ותק מלאה **2,757**. מנוכים ממנה **${TAX.healthOldAge}** ש"ח דמי בריאות, והיא פטורה ממס. היא מתחילה ב-64.75. ==מי שממשיכה לעבוד עד 70 עוברת מבחן הכנסות, ומקבלת תוספת על כל שנת דחייה.==`],
+          ["5. מס על הקצבה", `מגיל הפרישה החוקי פטורים ממס **${fmt(TAX.exempt)}** ש"ח בחודש (57.5% מתקרה של 9,430, נכון ל-2026). על היתר חל מס רגיל, פחות **2.25** נקודות זיכוי (**${fmt(TAX.credit)}** ש"ח). ==ברמות הקצבה שכאן המס קרוב לאפס.== הפטור קטן אם מושכים פיצויים פטורים, ולכן מתכננים את שניהם יחד (טופס 161ד).`],
           ["6. פיצויים: למשוך או להשאיר", `**${fmt(DEPOSIT.severance)}** ש"ח בחודש הם רכיב פיצויים. משיכה בפרישה חייבת במס מעל התקרה. השארה בקופה (**רצף קצבה**) מגדילה את הקצבה.`],
           ["7. קרן השתלמות כגשר", `**${fmt(KEREN)}** ש"ח בחודש. ==אחרי 6 שנים, באוקטובר 2029, משיכה פטורה ממס.== מתאימה לגשר בין פרישה מוקדמת לגיל 64.75.`],
         ].map(([t, b]) => (
@@ -142,7 +149,8 @@ export default function Pension() {
 
       <p className="fineprint">
         עובדות: תאריך לידה, תחילת העסקה וההפקדות, מהתלוש של {last.month} {last.year}. גיל הפרישה לפי חוק גיל פרישה (64 ו-9 חודשים לילידות 1969).
-        הנחות: יתרה, תשואה ריאלית, מקדם המרה, שינוי של 4 נקודות במקדם לכל שנה, שכר והפקדה קבועים בערכים ריאליים, אופק עד גיל {HORIZON}.
+        כללי 2026: קצבת אזרח ותיק 1,838 ש"ח, פטור על קצבה מזכה 5,422 ש"ח, נקודת זיכוי 242 ש"ח, דמי בריאות 237 ש"ח מקצבת הזקנה.
+        הנחות: יתרה, תשואה ריאלית, מקדם המרה, שינוי של 4 נקודות במקדם לכל שנה, שכר והפקדה קבועים בערכים ריאליים, תוספת ותק מלאה, תוספת דחייה של 5% לשנה, ניכוי של כ-4.3% על פנסיה מוקדמת, אופק עד גיל {HORIZON}.
         זה כלי ללמידה ולהשוואה, לא ייעוץ פנסיוני. לפני החלטה: דוח שנתי מהקרנות ושיחה עם יועץ פנסיוני מורשה.
       </p>
     </div>
@@ -151,29 +159,30 @@ export default function Pension() {
 
 function PensionBars({ rows, selected, net, onPick }) {
   const W = 760, H = 240, top = 26, bottom = 30;
-  const max = Math.max(...rows.map((r) => r.pension)) * 1.15;
+  const max = Math.max(...rows.map((r) => r.total)) * 1.18;
   const slot = W / rows.length, bw = Math.min(46, slot * 0.6);
   const x = (i) => W - slot * (i + 0.5);
   const y = (v) => top + (H - top - bottom) * (1 - v / max);
   return (
     <div className="card">
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="קצבה חודשית לפי גיל פרישה">
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="הכנסה חודשית נטו לפי גיל פרישה">
         <line x1="0" x2={W} y1={H - bottom} y2={H - bottom} stroke="var(--rule)" />
         {rows.map((r, i) => {
           const on = r.age === selected;
           return (
             <g key={r.age} onClick={() => onPick(r.age)} style={{ cursor: "pointer" }}>
-              <title>{`גיל ${ageLabel(r.age)}: ${fmt(r.pension)} ש"ח בחודש`}</title>
+              <title>{`גיל ${ageLabel(r.age)}: פנסיה נטו ${fmt(r.pensionNetLater)}, זקנה נטו ${fmt(r.oldAge)}, יחד ${fmt(r.total)} ש"ח`}</title>
               <rect x={x(i) - slot / 2} y={top} width={slot} height={H - top - bottom} fill="transparent" />
-              <path d={barPath(x(i) - bw / 2, y(r.pension), bw, H - bottom - y(r.pension))} fill="var(--employer)" opacity={on ? 1 : 0.4} />
-              <text x={x(i)} y={y(r.pension) - 6} textAnchor="middle" className="chart-val">{fmt(r.pension)}</text>
-              <text x={x(i)} y={y(r.pension) - 22} textAnchor="middle" className="chart-tick">{`${Math.round((r.pension / net) * 100)}%`}</text>
+              <rect x={x(i) - bw / 2} y={y(r.pensionNetLater) + 1} width={bw} height={Math.max(0, H - bottom - y(r.pensionNetLater) - 1)} fill="var(--employer)" opacity={on ? 1 : 0.45} />
+              <path d={barPath(x(i) - bw / 2, y(r.total), bw, y(r.pensionNetLater) - y(r.total) - 1)} fill="var(--sky)" opacity={on ? 1 : 0.45} />
+              <text x={x(i)} y={y(r.total) - 6} textAnchor="middle" className="chart-val">{fmt(r.total)}</text>
+              <text x={x(i)} y={y(r.total) - 22} textAnchor="middle" className="chart-tick">{`${Math.round((r.total / net) * 100)}%`}</text>
               <text x={x(i)} y={H - bottom + 18} textAnchor="middle" className="chart-tick" style={{ fontWeight: on ? 700 : 400, fill: on ? "var(--ink)" : undefined }}>{ageLabel(r.age)}</text>
             </g>
           );
         })}
       </svg>
-      <div className="chart-legend">{`מעל כל עמודה: הקצבה, והאחוז מהנטו של היום (${fmt(net)}). לחיצה על עמודה בוחרת גיל.`}</div>
+      <div className="chart-legend"><span className="swatch" style={{ background: "var(--employer)" }} />פנסיה נטו<span className="swatch" style={{ background: "var(--sky)", marginInlineStart: 10 }} />קצבת זקנה נטו<span style={{ marginInlineStart: 10 }}>{`ההכנסה מגיל 64.75. מעל כל עמודה: הסכום, והאחוז מהנטו של היום (${fmt(net)}).`}</span></div>
     </div>
   );
 }
