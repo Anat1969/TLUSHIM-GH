@@ -1,6 +1,9 @@
 import { PAYSLIPS, CORRELATIONS } from "../data/payslips.js";
-import { fmt, sumPension } from "../lib/format.js";
+import { fmt } from "../lib/format.js";
+import { useState } from "react";
 import { PageTitle, SectionTitle, Tone } from "../components/ui.jsx";
+import HeatTable from "../components/HeatTable.jsx";
+import SelectionChart from "../components/SelectionChart.jsx";
 
 function MonthBars({ get, colorOf, badgeOf }) {
   const vals = PAYSLIPS.map(get);
@@ -25,6 +28,7 @@ function MonthBars({ get, colorOf, badgeOf }) {
 }
 
 export default function Trends() {
+  const [selection, setSelection] = useState({ type: "col", key: "net" });
   return (
     <div className="page">
       <PageTitle crumbs={["מגמות"]} title="מגמות וקורלציות" subtitle={`**${PAYSLIPS.length}** חודשים: מה עולה, מה יורד, ומה הקשר.`} />
@@ -47,42 +51,9 @@ export default function Trends() {
         {CORRELATIONS.map((c) => <Tone key={c.title} tone={c.tone} title={c.title}>{c.body}</Tone>)}
       </div>
 
-      <SectionTitle>השוואת מבנה, כל החודשים</SectionTitle>
-      <div className="card" style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", fontSize: 13, borderCollapse: "collapse", whiteSpace: "nowrap" }}>
-          <thead>
-            <tr style={{ borderBottom: "2px solid var(--rule)" }}>
-              <th className="label" style={{ padding: "8px 10px", textAlign: "right" }}>רכיב</th>
-              {PAYSLIPS.map((p) => <th key={p.month} className="label" style={{ padding: "8px 10px", textAlign: "left" }}>{p.month}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {[
-              { label: "שכר יסוד בפועל", key: "base", get: (p) => p.received.base + (p.received.hoursCut || 0) },
-              { label: "ברוטו", key: "gross", get: (p) => p.calculated.gross },
-              { label: "מס הכנסה", key: "tax", get: (p) => p.deducted.mandatory.tax },
-              { label: "ביטוח לאומי", key: "bl", get: (p) => p.deducted.mandatory.bituahLeumi },
-              { label: "הפרשות עובדת", key: "emp", get: sumPension },
-              { label: "נטו לבנק", key: "net", get: (p) => p.net },
-            ].map((row) => {
-              const vals = PAYSLIPS.map(row.get);
-              const maxV = Math.max(...vals), minV = Math.min(...vals);
-              return (
-                <tr key={row.key} style={{ borderBottom: "1px solid var(--rule-soft)" }}>
-                  <td style={{ padding: "8px 10px", fontWeight: 500 }}>{row.label}</td>
-                  {vals.map((v, i) => (
-                    <td key={i} className="num" style={{
-                      padding: "8px 10px", textAlign: "left", fontWeight: v === maxV || v === minV ? 700 : 400,
-                      color: row.key === "net" ? (v === maxV ? "var(--bank)" : v === minV ? "var(--rust)" : "var(--ink)") :
-                        row.key === "tax" ? (v === minV ? "var(--bank)" : v === maxV ? "var(--cut)" : "var(--ink)") : "var(--ink)",
-                    }}>{fmt(v)}</td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <SectionTitle>טבלת חום: כל הרכיבים, כל החודשים</SectionTitle>
+      <HeatTable selection={selection} onSelect={setSelection} />
+      <SelectionChart selection={selection} />
     </div>
   );
 }
