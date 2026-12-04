@@ -23,7 +23,7 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
     await p.getByRole('button', { name: 'פברואר' }).click();
     ok((await p.locator('svg.ribbon').getAttribute('aria-label')).includes('15,731'), 'מסלול הכסף מתעדכן לפי חודש');
 
-    for (const [label, hash, h1] of [['סקירה', '#/overview', 'סקירה כללית'], ['מבנה השכר', '#/structure', 'מבנה השכר, מאי 2026'], ['מגמות', '#/trends', 'מגמות וקורלציות'], ['חיסכון', '#/savings', 'הפרשות וחיסכון'], ['שאלות', '#/qa', 'שאלות ותשובות']]) {
+    for (const [label, hash, h1] of [['סקירה', '#/overview', 'סקירה כללית'], ['מבנה השכר', '#/structure', 'מבנה השכר, נובמבר 2026'], ['מגמות', '#/trends', 'מגמות וקורלציות'], ['חיסכון', '#/savings', 'הפרשות וחיסכון'], ['שאלות', '#/qa', 'שאלות ותשובות']]) {
       await p.locator('.tabs').getByRole('button', { name: label }).click();
       await waitH1(p, h1);
       ok(p.url().endsWith(hash) && (await p.locator('h1').innerText()) === h1, `לשונית ${label}`);

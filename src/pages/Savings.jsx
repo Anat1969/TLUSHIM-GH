@@ -11,7 +11,9 @@ const TYPE_COLORS = {
 };
 
 export default function Savings() {
-  const p = PAYSLIPS[PAYSLIPS.length - 1]; // מאי
+  const p = PAYSLIPS[PAYSLIPS.length - 1]; // החודש האחרון
+  const first = PAYSLIPS[0];
+  const insBy = p.deducted.pension.insuranceBy || "מנורה";
   const empTotal = sumEmployer(p);
   const workerTotal = sumPension(p);
   const maxBar = Math.max(empTotal, workerTotal);
@@ -23,7 +25,7 @@ export default function Savings() {
     { name: "מבטחים, פיצויים", worker: 0, workerPct: "", employer: p.employer.mivtachimPiz, employerPct: "8.33%", type: "פיצויים", explain: "מעסיק בלבד, פיצויי פיטורים" },
     { name: "מנורה, משלים", worker: p.deducted.pension.menora, workerPct: "7.00%", employer: p.employer.menora, employerPct: "7.50%", type: "ביטוח", explain: "ביטוח מנהלים, כולל ריסק" },
     { name: "מנורה, פיצויים", worker: 0, workerPct: "", employer: p.employer.menoraPiz, employerPct: "8.33%", type: "פיצויים", explain: "מעסיק בלבד" },
-    { name: "מנורה, ביטוח חיים", worker: p.deducted.pension.insurance, workerPct: "", employer: 0, employerPct: "", type: "ביטוח", explain: "33 ש\"ח בחודש" },
+    { name: `${insBy}, ביטוח חיים`, worker: p.deducted.pension.insurance, workerPct: "", employer: 0, employerPct: "", type: "ביטוח", explain: insBy === "הפניקס" ? "מיוני 2026, במקום מנורה (33 ש\"ח)" : "" },
   ];
 
   return (
@@ -34,7 +36,7 @@ export default function Savings() {
         <KPI label="הפרשת עובדת בחודש" value={fmt(workerTotal)} sub="מנוכה מהשכר" color="var(--cut)" />
         <KPI label="הפרשת מעסיק בחודש" value={fmt(empTotal)} sub="לא בתלוש, אבל שלך" color="var(--employer)" />
         <KPI label="סה״כ חודשי" value={fmt(Math.round(workerTotal + empTotal))} sub="עובדת ומעסיק" color="var(--bank)" />
-        <KPI label="צפי שנתי" value={fmt(Math.round((workerTotal + empTotal) * 12))} sub="כ-111,000 ש״ח בשנה" color="var(--sky)" />
+        <KPI label="צפי שנתי" value={fmt(Math.round((workerTotal + empTotal) * 12))} sub="אם הקצב יישאר" color="var(--sky)" />
       </div>
 
       <SectionTitle>עובדת מול מעסיק: מי שם יותר?</SectionTitle>
@@ -73,13 +75,13 @@ export default function Savings() {
       <div className="grid-2">
         <div className="card">
           <div className="label">חופשה צבורה</div>
-          <div className="num" style={{ fontSize: 26, color: "var(--bank)", margin: "6px 0" }}>41.53 <span style={{ fontFamily: "var(--font)", fontSize: 15 }}>ימים</span></div>
-          <div style={{ fontSize: 12, color: "var(--ink-mute)" }}>ינואר 12.22, מאי 41.53. ניצול 14.67 ימים, צבירה כ-5.9 בחודש.</div>
+          <div className="num" style={{ fontSize: 26, color: p.leave.vacation.close < 0 ? "var(--cut)" : "var(--bank)", margin: "6px 0" }}>{fmtD(p.leave.vacation.close)}</div>
+          <div style={{ fontSize: 12, color: "var(--ink-mute)" }}>{`${first.month} ${fmtD(first.leave.vacation.open)}, ${p.month} ${fmtD(Math.abs(p.leave.vacation.close))}${p.leave.vacation.close < 0 ? " במינוס" : ""}. צבירה 14.67 בחודש. באוגוסט ובספטמבר נוצלו 172, ומאז היתרה שלילית.`}</div>
         </div>
         <div className="card">
           <div className="label">מחלה צבורה</div>
-          <div className="num" style={{ fontSize: 26, color: "var(--sky)", margin: "6px 0" }}>427.50 <span style={{ fontFamily: "var(--font)", fontSize: 15 }}>ימים</span></div>
-          <div style={{ fontSize: 12, color: "var(--ink-mute)" }}>ינואר 343.50, מאי 427.50. צבירה כ-20 ימים בחודש.</div>
+          <div className="num" style={{ fontSize: 26, color: "var(--sky)", margin: "6px 0" }}>{fmtD(p.leave.sick.close)}</div>
+          <div style={{ fontSize: 12, color: "var(--ink-mute)" }}>{`${first.month} ${fmtD(first.leave.sick.open)}, ${p.month} ${fmtD(p.leave.sick.close)}. בנובמבר נוצלו 160. התלוש לא מציין יחידה; צבירה של 20 בחודש מרמזת על שעות (הערכה).`}</div>
         </div>
       </div>
     </div>

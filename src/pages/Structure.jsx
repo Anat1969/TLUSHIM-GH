@@ -15,10 +15,11 @@ export default function Structure({ params }) {
 
   const flowRows = [
     { cat: "config", label: "שכר יסוד (חוזה)", val: p.received.base, explain: `דרוג ${p.config.grade}, ${p.config.type}` },
+    ...(p.received.hoursCut ? [{ cat: "calculated", label: `הפחתת ${p.received.hoursCutQty} שעות עבודה`, val: p.received.hoursCut, explain: "סמל 135: שעות שירדו משכר היסוד" }] : []),
     { cat: "calculated", label: "תיקון פנסיוני", val: p.calculated.pensionFix, explain: "הפחתה מהברוטו הפנסיוני, קבועה בחוזה" },
     { cat: "received", label: "אש\"ל", val: p.received.eshel, explain: "תוספת חייבת במס הכנסה" },
     { cat: "received", label: "טלפון", val: p.received.phone, explain: "החזר הוצאות, רק 0.65 ש\"ח מוכר" },
-    ...(p.received.extras ? [{ cat: "received", label: p.received.extrasLabel, val: p.received.extras, explain: "ניכוי חד־פעמי" }] : []),
+    ...(p.received.extras ? [{ cat: "received", label: p.received.extrasLabel, val: p.received.extras, explain: p.received.extrasExplain || "ניכוי חד־פעמי" }] : []),
     ...(p.received.diffs ? [{ cat: "calculated", label: "הפרשים רטרואקטיביים", val: p.received.diffs, explain: "תיקון לחודש קודם" }] : []),
     { cat: "sum", label: "ברוטו שוטף", val: p.calculated.gross, explain: "" },
     { cat: "calculated", label: "שווי רכב צמוד (לא מקבלים)", val: p.calculated.carBenefit, explain: "מתווסף לברוטו למס, חיוב וירטואלי" },
@@ -30,7 +31,7 @@ export default function Structure({ params }) {
     { cat: "deducted", label: "מגדל הוצאות", val: -p.deducted.pension.migdal, explain: "" },
     { cat: "deducted", label: "מבטחים חדשה (7%)", val: -p.deducted.pension.mivtachim, explain: "פנסיה, חובה בחוק" },
     { cat: "deducted", label: "מנורה משלים (7%)", val: -p.deducted.pension.menora, explain: "ביטוח מנהלים" },
-    { cat: "deducted", label: "ביטוח חיים", val: -p.deducted.pension.insurance, explain: "מנורה" },
+    { cat: "deducted", label: "ביטוח חיים", val: -p.deducted.pension.insurance, explain: p.deducted.pension.insuranceBy || "מנורה" },
     { cat: "net", label: "סכום בבנק", val: p.net, explain: "" },
   ];
 
