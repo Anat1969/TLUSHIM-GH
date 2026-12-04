@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PAYSLIPS, ALERTS } from "../data/payslips.js";
+import { PAYSLIPS, ALERTS, MONTHS } from "../data/payslips.js";
 import { fmt, pct, segmentsOf, sumEmployer } from "../lib/format.js";
 import { go } from "../lib/route.js";
 import Rich from "../components/Rich.jsx";
@@ -30,7 +30,7 @@ export default function Home() {
     <div className="page">
       <section className="hero">
         <div className="rise">
-          <div className="label">תלוש חכם · ינואר עד מאי 2026 · עיריית אשדוד</div>
+          <div className="label">{`תלוש חכם · ${MONTHS[0]} עד ${MONTHS[MONTHS.length - 1]} 2026 · עיריית אשדוד`}</div>
           <Rich as="h1">{`**${pct(avgNet, avgGross)}%** מהברוטו מגיע לבנק.`}</Rich>
           <Rich as="p">{"כל שורה בתלוש **מוסברת**, **ממוינת** ו**מושווית** בין חודשים, מהחוזה ועד הבנק. ==השאר הולך למס, לביטוחים ולחיסכון.=="}</Rich>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -53,7 +53,7 @@ export default function Home() {
       <SectionTitle>למה התלוש הזה</SectionTitle>
       <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
         <Tone tone="problem" title="הבעיה">{"תלוש של **30** שורות בקודים. ==אי אפשר לדעת מה מגיע, מה יורד, ולמה.=="}</Tone>
-        <Tone tone="solution" title="הפתרון">{"כל רכיב **מסווג**, **מוסבר** ו**מושווה** בין **5** חודשים, עם התראה כשמשהו חורג."}</Tone>
+        <Tone tone="solution" title="הפתרון">{`כל רכיב **מסווג**, **מוסבר** ו**מושווה** בין **${PAYSLIPS.length}** חודשים, עם התראה כשמשהו חורג.`}</Tone>
         <Tone tone="insight" title="התובנה">{`==${fmt(employer)} ש"ח בחודש שהמעסיק מפריש לא מופיעים בנטו.== זה **23.4%** מהשכר, ושלך.`}</Tone>
       </div>
 

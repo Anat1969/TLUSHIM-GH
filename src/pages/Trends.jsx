@@ -27,7 +27,7 @@ function MonthBars({ get, colorOf, badgeOf }) {
 export default function Trends() {
   return (
     <div className="page">
-      <PageTitle crumbs={["מגמות"]} title="מגמות וקורלציות" subtitle="**5** חודשים: מה עולה, מה יורד, ומה הקשר." />
+      <PageTitle crumbs={["מגמות"]} title="מגמות וקורלציות" subtitle={`**${PAYSLIPS.length}** חודשים: מה עולה, מה יורד, ומה הקשר.`} />
 
       <SectionTitle>נטו לבנק, חודש אחרי חודש</SectionTitle>
       <MonthBars get={(p) => p.net}
@@ -39,7 +39,7 @@ export default function Trends() {
         colorOf={(v) => (v < 5500 ? "var(--bank)" : "var(--sky)")}
         badgeOf={(v) => (v < 5500 ? { text: "ריקלקולציה", color: "var(--bank)" } : null)} />
       <div style={{ marginTop: 10 }}>
-        <Tone tone="insight">{"באפריל המס ירד ב-**1,681** ש\"ח, והנטו קפץ ל-**17,386**. ==אם המס יעלה מעל 6,919, זה סימן לחיוב חוזר.=="}</Tone>
+        <Tone tone="insight">{"באפריל המס ירד ב-**1,681** ש\"ח, והנטו קפץ ל-**17,386**. ביוני המס עלה ל-**8,157**, ==בגלל דמי ההבראה ולא בגלל חיוב חוזר.== מאוגוסט המס שוב סביב **6,000**."}</Tone>
       </div>
 
       <SectionTitle>קורלציות</SectionTitle>
@@ -58,7 +58,7 @@ export default function Trends() {
           </thead>
           <tbody>
             {[
-              { label: "שכר יסוד", key: "base", get: (p) => p.received.base },
+              { label: "שכר יסוד בפועל", key: "base", get: (p) => p.received.base + (p.received.hoursCut || 0) },
               { label: "ברוטו", key: "gross", get: (p) => p.calculated.gross },
               { label: "מס הכנסה", key: "tax", get: (p) => p.deducted.mandatory.tax },
               { label: "ביטוח לאומי", key: "bl", get: (p) => p.deducted.mandatory.bituahLeumi },

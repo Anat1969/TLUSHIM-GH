@@ -1,4 +1,4 @@
-import { PAYSLIPS, ALERTS } from "../data/payslips.js";
+import { PAYSLIPS, ALERTS, MONTHS } from "../data/payslips.js";
 import { fmt, pct, segmentsOf, sumEmployer } from "../lib/format.js";
 import { go } from "../lib/route.js";
 import { PRIORITY } from "../lib/colors.js";
@@ -16,7 +16,7 @@ export default function Overview() {
 
   return (
     <div className="page">
-      <PageTitle crumbs={["סקירה"]} title="סקירה כללית" subtitle="ינואר עד מאי **2026**, עיריית אשדוד, אדריכל העיר." />
+      <PageTitle crumbs={["סקירה"]} title="סקירה כללית" subtitle={`${MONTHS[0]} עד ${MONTHS[MONTHS.length - 1]} **2026**, עיריית אשדוד, אדריכל העיר.`} />
 
       <div className="grid-kpi" style={{ marginBottom: 24 }}>
         <KPI label="שכר יסוד" value={fmt(27980)} sub="עלה 2.6% מינואר" />
