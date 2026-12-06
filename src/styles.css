@@ -226,3 +226,30 @@ mark.insight { background: linear-gradient(transparent 45%, var(--marker) 45%, v
 .learn-item p { margin: 0 0 14px; font-size: 14px; line-height: 1.75; color: var(--ink-soft); }
 .fineprint { margin-top: 24px; font-size: 12px; line-height: 1.7; color: var(--ink-mute); }
 @media (max-width: 560px) { .exits li { grid-template-columns: 44px minmax(0,1fr); } .exit-date { display: none; } }
+
+/* חופשה ומחלה */
+.unit-toggle { display: flex; align-items: center; gap: 6px; margin: 16px 0 12px; }
+.account-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.account-head h3, .rules h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.account-balance { font-size: 40px; line-height: 1.1; }
+.account-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 14px 0; padding: 12px 0; border-block: 1px solid var(--rule-soft); }
+.account-facts dt { font-size: 12px; color: var(--ink-mute); }
+.account-facts dd { margin: 2px 0 0; font-size: 16px; }
+.account-note { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: var(--ink-mute); }
+.rules h4 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; }
+.rules-yes { color: var(--bank-deep); }
+.rules-no { color: var(--cut); }
+.rules ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rules li { display: grid; grid-template-columns: 58px minmax(0,1fr); gap: 8px; font-size: 14px; line-height: 1.65; color: var(--ink-soft); }
+.src { display: inline-block; align-self: start; margin-top: 3px; font-size: 11px; font-weight: 600; text-align: center; padding: 1px 6px; line-height: 1.5; }
+.src-law { background: var(--ink); color: #fff; }
+.src-slip { background: var(--bank-wash); color: var(--bank-deep); }
+.src-check { background: #FFF9D6; color: #6B5800; }
+.src-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 12px; color: var(--ink-mute); }
+.src-legend .src { margin-top: 0; margin-inline-start: 8px; }
+.advice { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.advice li { display: grid; grid-template-columns: 32px minmax(0,1fr); gap: 12px; }
+.advice-n { font-size: 20px; color: var(--ink-mute); }
+.advice b { font-size: 15px; font-weight: 600; }
+.advice p { margin: 4px 0 0; font-size: 14px; line-height: 1.75; color: var(--ink-soft); }
+.ask { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.7; color: var(--ink-soft); }

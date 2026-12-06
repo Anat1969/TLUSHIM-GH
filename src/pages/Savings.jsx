@@ -84,6 +84,7 @@ export default function Savings() {
           <div style={{ fontSize: 12, color: "var(--ink-mute)" }}>{`${first.month} ${fmtD(first.leave.sick.open)}, ${p.month} ${fmtD(p.leave.sick.close)}. בנובמבר נוצלו 160. התלוש לא מציין יחידה; צבירה של 20 בחודש מרמזת על שעות (הערכה).`}</div>
         </div>
       </div>
+      <p style={{ marginTop: 10, fontSize: 13 }}><a href="#/leave">איך החשבונות מצטברים, מה מותר ואיך לנצל: לדף חופשה ומחלה</a></p>
     </div>
   );
 }

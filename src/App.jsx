@@ -7,8 +7,9 @@ import Trends from "./pages/Trends.jsx";
 import Savings from "./pages/Savings.jsx";
 import QA from "./pages/QA.jsx";
 import Pension from "./pages/Pension.jsx";
+import Leave from "./pages/Leave.jsx";
 
-const PAGES = { home: Home, overview: Overview, structure: Structure, trends: Trends, savings: Savings, pension: Pension, qa: QA };
+const PAGES = { home: Home, overview: Overview, structure: Structure, trends: Trends, savings: Savings, leave: Leave, pension: Pension, qa: QA };
 
 export default function App() {
   const { page, params } = useRoute();
