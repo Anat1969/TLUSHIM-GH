@@ -5,6 +5,7 @@ const PAGES = [
   { id: "structure", label: "מבנה השכר" },
   { id: "trends", label: "מגמות" },
   { id: "savings", label: "חיסכון" },
+  { id: "leave", label: "חופשה ומחלה" },
   { id: "pension", label: "פנסיה" },
   { id: "qa", label: "שאלות" },
 ];

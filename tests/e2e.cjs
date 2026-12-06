@@ -23,7 +23,7 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
     await p.getByRole('button', { name: 'פברואר' }).click();
     ok((await p.locator('svg.ribbon').getAttribute('aria-label')).includes('15,731'), 'מסלול הכסף מתעדכן לפי חודש');
 
-    for (const [label, hash, h1] of [['סקירה', '#/overview', 'סקירה כללית'], ['מבנה השכר', '#/structure', 'מבנה השכר, נובמבר 2026'], ['מגמות', '#/trends', 'מגמות וקורלציות'], ['חיסכון', '#/savings', 'הפרשות וחיסכון'], ['פנסיה', '#/pension', 'מתי לפרוש?'], ['שאלות', '#/qa', 'שאלות ותשובות']]) {
+    for (const [label, hash, h1] of [['סקירה', '#/overview', 'סקירה כללית'], ['מבנה השכר', '#/structure', 'מבנה השכר, נובמבר 2026'], ['מגמות', '#/trends', 'מגמות וקורלציות'], ['חיסכון', '#/savings', 'הפרשות וחיסכון'], ['חופשה ומחלה', '#/leave', 'שני חשבונות, לא אחד.'], ['פנסיה', '#/pension', 'מתי לפרוש?'], ['שאלות', '#/qa', 'שאלות ותשובות']]) {
       await p.locator('.tabs').getByRole('button', { name: label }).click();
       await waitH1(p, h1);
       ok(p.url().endsWith(hash) && (await p.locator('h1').innerText()) === h1, `לשונית ${label}`);
@@ -47,6 +47,13 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
     ok((await p.locator('.chart-card .chart-title').innerText()).startsWith('מס הכנסה'), 'לחיצה על רכיב פותחת גרף שלו');
     await p.locator('.heat-month', { hasText: 'יולי' }).click();
     ok(await p.locator('.mbar').count() === 7, 'לחיצה על חודש פותחת גרף רכיבים');
+
+    await p.goto(BASE + '#/leave', { waitUntil: 'networkidle' });
+    ok(await p.locator('.account').count() === 2, 'חופשה ומחלה: שני חשבונות נפרדים');
+    ok((await p.locator('.account-vacation .account-balance').innerText()).includes('71.83'), 'חופשה: יתרה בשעות מהתלוש האחרון');
+    await p.getByRole('button', { name: 'ימים', exact: true }).click();
+    ok((await p.locator('.account-sick .account-balance').innerText()).includes('36.4'), 'מחלה: מעבר לתצוגה בימים');
+    ok(await p.locator('.rules').count() === 2 && await p.locator('.advice li').count() === 6, 'חופשה ומחלה: כללים והמלצות');
 
     await p.goto(BASE + '#/pension', { waitUntil: 'networkidle' });
     await p.locator('.ptable tbody tr').last().click();
@@ -75,7 +82,7 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
     for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       const m = await b.newPage({ viewport: vp, reducedMotion: 'reduce' });
       await m.route('**/appofapp-gh.vercel.app/**', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
-      for (const h of ['', '#/overview', '#/structure', '#/trends', '#/savings', '#/pension', '#/qa']) {
+      for (const h of ['', '#/overview', '#/structure', '#/trends', '#/savings', '#/leave', '#/pension', '#/qa']) {
         await m.goto(BASE + h, { waitUntil: 'networkidle' });
         const hs = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
         ok(!hs, `${vp.width}px ${h || 'בית'}: בלי גלילה אופקית`);
